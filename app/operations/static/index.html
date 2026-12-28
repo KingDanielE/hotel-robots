@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Atlantic Hotel Operations</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to operations</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand-block">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div>
+          <strong>Atlantic</strong>
+          <span>Robot operations</span>
+        </div>
+      </div>
+      <nav class="primary-nav">
+        <button class="nav-item is-active" type="button" data-view="dashboard" aria-current="page">
+          <span class="nav-glyph" aria-hidden="true">01</span> Dashboard
+        </button>
+        <button class="nav-item" type="button" data-view="chat">
+          <span class="nav-glyph" aria-hidden="true">02</span> Agent chat
+        </button>
+        <button class="nav-item" type="button" data-view="controls">
+          <span class="nav-glyph" aria-hidden="true">03</span> Fault controls
+        </button>
+        <button class="nav-item" type="button" data-view="audit">
+          <span class="nav-glyph" aria-hidden="true">04</span> Audit log
+        </button>
+        <button class="nav-item" type="button" data-view="agent-setup">
+          <span class="nav-glyph" aria-hidden="true">05</span> API / Agent setup
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="connection-line">
+          <span id="connection-dot" class="connection-dot is-waiting" aria-hidden="true"></span>
+          <span id="connection-label">Connecting</span>
+        </div>
+        <span>Local simulation</span>
+      </div>
+    </aside>
+
+    <main id="main" class="main-content" tabindex="-1">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="view-eyebrow">Live operations</p>
+          <h1 id="view-title">Hotel operations</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="updated-block">
+            <span>Last successful update</span>
+            <strong id="last-updated">--:--:--</strong>
+          </div>
+          <span id="header-health" class="header-health">Checking system</span>
+          <button id="refresh-button" class="icon-command" type="button" title="Refresh live state" aria-label="Refresh live state">
+            <span aria-hidden="true">&#8635;</span>
+          </button>
+        </div>
+      </header>
+
+      <p id="snapshot-stale" class="snapshot-stale" role="status" hidden>Updates delayed. Showing the last confirmed state.</p>
+      <section id="incident-banner" class="incident-banner" hidden></section>
+      <p id="incident-announcement" class="sr-only" role="status" aria-live="polite"></p>
+      <div id="event-notice" class="event-notice" role="status" hidden></div>
+
+      <section id="view-dashboard" class="view is-visible" data-view-panel="dashboard" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading" class="sr-only">Operations dashboard</h2>
+        <nav class="workload-rail" aria-label="Jump to workload sections">
+          <a href="#robots-heading"><span>Fleet</span><strong id="workload-fleet">3 robots</strong></a>
+          <a href="#current-jobs"><span>Current</span><strong id="workload-current">0</strong></a>
+          <a href="#queued-jobs"><span>Queued</span><strong id="workload-queued">0</strong></a>
+          <a href="#exception-jobs"><span>Failed / cancelled</span><strong id="workload-exceptions">0</strong></a>
+          <a href="#completed-jobs"><span>Completed</span><strong id="workload-completed">0</strong></a>
+        </nav>
+        <nav class="section-jumps" aria-label="Jump to operational support">
+          <a href="#lifts-heading">Lift controllers</a><a href="#handoffs-heading">Human handoffs</a>
+          <a href="#failures-heading">Failure records</a><a href="#system-heading">System summary</a>
+        </nav>
+
+        <section class="content-band" aria-labelledby="robots-heading">
+          <div class="section-heading"><div><p class="section-index">A</p><h2 id="robots-heading" tabindex="-1">Robot fleet</h2></div><span id="robots-meta" class="section-meta">0 reporting</span></div>
+          <div id="robot-grid" class="robot-grid"></div>
+        </section>
+
+        <div id="job-sections">
+          <section id="current-jobs" class="content-band job-section" aria-labelledby="current-jobs-heading">
+            <div class="section-heading"><div><p class="section-index">B</p><h2 id="current-jobs-heading" tabindex="-1">Current jobs</h2></div><span id="current-jobs-count" class="section-meta">0 jobs</span></div>
+            
+            <div class="table-wrap"><table><caption class="sr-only">Current jobs and staff actions</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Destination</th><th scope="col">Priority</th><th scope="col">Handler</th><th scope="col">Status and progress</th><th scope="col">Last updated</th><th scope="col">Action</th></tr></thead>
+              <tbody id="current-jobs-body"></tbody></table></div>
+            
+          </section>
+          <section id="queued-jobs" class="content-band job-section" aria-labelledby="queued-jobs-heading">
+            <div class="section-heading"><div><p class="section-index">C</p><h2 id="queued-jobs-heading" tabindex="-1">Queued jobs</h2></div><span id="queued-jobs-count" class="section-meta">0 jobs</span></div>
+            <p class="section-note">Display order is urgent first, then oldest request. Robot eligibility may change which job starts first.</p>
+            <div class="table-wrap"><table><caption class="sr-only">Queued jobs and staff actions</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Destination</th><th scope="col">Priority</th><th scope="col">Handler</th><th scope="col">Status and progress</th><th scope="col">Requested</th><th scope="col">Action</th></tr></thead>
+              <tbody id="queued-jobs-body"></tbody></table></div>
+            
+          </section>
+          <section id="exception-jobs" class="content-band job-section" aria-labelledby="exception-jobs-heading">
+            <div class="section-heading"><div><p class="section-index">D</p><h2 id="exception-jobs-heading" tabindex="-1">Failed or cancelled jobs</h2></div><span id="exception-jobs-count" class="section-meta">0 jobs</span></div>
+            <div class="history-toolbar"><label>Search failed or cancelled jobs<input id="exception-search" type="search" placeholder="Job, robot, room, reason"></label><label>Outcome<select id="exception-filter"><option value="all">All</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label><label>Rows per page<select id="exception-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label></div>
+            <div class="table-wrap"><table><caption class="sr-only">Failed or cancelled jobs and staff actions</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Destination</th><th scope="col">Priority</th><th scope="col">Handler</th><th scope="col">Status and progress</th><th scope="col">Last updated</th><th scope="col">Action</th></tr></thead>
+              <tbody id="exception-jobs-body"></tbody></table></div>
+            <div class="page-controls"><span id="exception-results">Showing 0 of 0</span><div><button type="button" data-page="exception:prev">Previous</button><span id="exception-page-label">Page 1 of 1</span><button type="button" data-page="exception:next">Next</button></div></div>
+          </section>
+          <section id="completed-jobs" class="content-band job-section" aria-labelledby="completed-jobs-heading">
+            <div class="section-heading"><div><p class="section-index">E</p><h2 id="completed-jobs-heading" tabindex="-1">Completed jobs</h2></div><span id="completed-jobs-count" class="section-meta">0 jobs</span></div>
+            <div class="history-toolbar"><label>Search completed jobs<input id="completed-search" type="search" placeholder="Job, robot, room, description"></label><label>Rows per page<select id="completed-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label></div>
+            <div class="table-wrap"><table><caption class="sr-only">Completed jobs and staff actions</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Destination</th><th scope="col">Priority</th><th scope="col">Handler</th><th scope="col">Status and progress</th><th scope="col">Last updated</th><th scope="col">Action</th></tr></thead>
+              <tbody id="completed-jobs-body"></tbody></table></div>
+            <div class="page-controls"><span id="completed-results">Showing 0 of 0</span><div><button type="button" data-page="completed:prev">Previous</button><span id="completed-page-label">Page 1 of 1</span><button type="button" data-page="completed:next">Next</button></div></div>
+          </section>
+        </div>
+
+        <section class="content-band" aria-labelledby="lifts-heading">
+          <div class="section-heading"><div><p class="section-index">F</p><h2 id="lifts-heading" tabindex="-1">Lift controllers</h2></div><span id="lifts-meta" class="section-meta">0 reachable</span></div>
+          <div id="lift-grid" class="lift-grid"></div>
+        </section>
+
+        <div class="split-bands">
+          <section class="content-band" aria-labelledby="handoffs-heading">
+            <div class="section-heading"><div><p class="section-index">G</p><h2 id="handoffs-heading" tabindex="-1">Human handoffs</h2></div><span id="handoffs-meta" class="section-meta">0 records</span></div>
+            <div id="handoff-list" class="record-list"></div>
+            <button id="handoffs-more" class="secondary-command show-more" type="button" hidden>Show more handoffs</button>
+          </section>
+          <section class="content-band failure-band" aria-labelledby="failures-heading">
+            <div class="section-heading"><div><p class="section-index">H</p><h2 id="failures-heading" tabindex="-1">Failure records</h2></div><span id="failures-meta" class="section-meta">0 records</span></div>
+            <div id="failure-list" class="record-list"></div>
+          </section>
+        </div>
+
+        <section class="content-band system-summary" aria-labelledby="system-heading">
+          <div class="section-heading"><div><p class="section-index">I</p><h2 id="system-heading" tabindex="-1">System summary</h2></div><span>Backend health and record counts</span></div>
+          <div class="health-rail" id="health-rail">
+            <div class="health-summary"><span id="health-indicator" class="health-indicator is-waiting"></span><div><span>System</span><strong id="health-status">Loading</strong></div></div>
+            <div><span>Fleet</span><strong id="count-robots">0</strong></div>
+            <div><span>Open jobs, including internal</span><strong id="count-jobs">0</strong></div>
+            <div><span>Open handoffs</span><strong id="count-handoffs">0</strong></div>
+            <div><span>Failure records</span><strong id="count-failures">0</strong></div>
+            <div><span>Operating time</span><strong id="sim-time">0s</strong></div>
+            <div><span>PMS feed</span><strong id="pms-feed">Ready</strong></div>
+          </div>
+          <p id="system-evidence" class="section-note"></p>
+        </section>
+
+        <section class="execution-panel" aria-labelledby="execution-heading">
+          <div><h2 id="execution-heading">Operating modes</h2><p id="execution-status" role="status">Reading operating modes…</p></div>
+          <form id="execution-form">
+            <label>Clock<select id="time-mode"><option value="realtime">Real time</option><option value="simulation">Simulation time</option></select></label>
+            <label>After task completion<select id="completion-mode"><option value="next_task">Begin next queued task</option><option value="return_to_dock">Return to dock first</option></select></label>
+            <button class="primary-command" type="submit">Apply modes</button>
+          </form>
+          <p>Real time runs jobs automatically. Simulation time advances from Fault controls. In dock mode, queued work starts once the robot docks and is eligible.</p>
+          <p id="execution-error" role="alert"></p>
+        </section>
+      </section>
+
+      <section id="view-chat" class="view" data-view-panel="chat" aria-labelledby="chat-heading">
+        <div class="workspace-heading"><p class="section-index">Agent</p><h2 id="chat-heading">Staff conversation</h2></div>
+        <div class="agent-chat-banner"><p id="agent-chat-status" role="status">Reading agent configuration…</p><a href="#agent-setup">API / Agent setup</a></div>
+        <p id="agent-context-notice" class="agent-context-notice" role="status" hidden>Agent configuration changed; the next message starts a fresh context. Previous messages remain visible.</p>
+        <div class="chat-layout">
+          <div class="chat-console">
+            <div id="chat-feed" class="chat-feed" aria-live="polite">
+              <div class="empty-state"><strong>No messages in this session</strong><span>Agent responses use the current operations state.</span></div>
+            </div>
+            <form id="chat-form" class="chat-composer">
+              <label for="chat-message" class="sr-only">Message the operations agent</label>
+              <textarea id="chat-message" rows="2" placeholder="Ask about fleet status or create a job" required></textarea>
+                <button class="primary-command" type="submit" disabled>Send</button>
+                <button id="chat-retry" class="secondary-command" type="button" hidden>Retry unconfirmed list</button>
+            </form>
+          </div>
+          <aside class="live-context" aria-labelledby="context-heading">
+            <div class="context-heading"><span>Live context</span><strong id="context-heading">Current workload</strong></div>
+            <div id="chat-context"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-agent-setup" class="view" data-view-panel="agent-setup" aria-labelledby="agent-setup-heading">
+        <div class="workspace-heading"><p class="section-index">Connections</p><h2 id="agent-setup-heading">API / Agent setup</h2></div>
+        <p class="setup-intro">Choose a provider and model for agent chat. API credentials come from environment variables set before the application starts. Restart the application after changing a key. Model choices include Custom for other provider model IDs.</p>
+        <div class="setup-summary"><p id="agent-setup-summary" role="status">Reading agent configuration…</p><a href="#chat">Continue to Agent chat</a></div>
+        <label class="setup-provider-picker">Provider<select id="setup-provider-select"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Claude (Anthropic)</option></select></label>
+        <div id="agent-setup-forms" class="setup-provider-list">
+          <form class="setup-provider" data-provider="openai" autocomplete="off">
+            <div class="setup-provider-head"><h3>OpenAI</h3></div>
+            <p class="setup-effective"></p><p class="setup-verification"></p>
+            <label>Model<select class="setup-model"></select></label>
+            <label class="setup-custom-model-wrap" hidden>Custom model ID<input class="setup-custom-model" type="text" maxlength="128" spellcheck="false" autocapitalize="none"></label>
+            <div class="setup-actions"><button class="primary-command setup-save" type="submit">Apply model</button></div>
+            <p class="setup-status" role="status"></p><p class="setup-error" role="alert"></p>
+          </form>
+          <form class="setup-provider" data-provider="gemini" autocomplete="off">
+            <div class="setup-provider-head"><h3>Google Gemini</h3></div>
+            <p class="setup-effective"></p><p class="setup-verification"></p>
+            <label>Model<select class="setup-model"></select></label>
+            <label class="setup-custom-model-wrap" hidden>Custom model ID<input class="setup-custom-model" type="text" maxlength="128" spellcheck="false" autocapitalize="none"></label>
+            <div class="setup-actions"><button class="primary-command setup-save" type="submit">Apply model</button></div>
+            <p class="setup-status" role="status"></p><p class="setup-error" role="alert"></p>
+          </form>
+          <form class="setup-provider" data-provider="anthropic" autocomplete="off">
+            <div class="setup-provider-head"><h3>Claude (Anthropic)</h3></div>
+            <p class="setup-effective"></p><p class="setup-verification"></p>
+            <label>Model<select class="setup-model"></select></label>
+            <label class="setup-custom-model-wrap" hidden>Custom model ID<input class="setup-custom-model" type="text" maxlength="128" spellcheck="false" autocapitalize="none"></label>
+            <div class="setup-actions"><button class="primary-command setup-save" type="submit">Apply model</button></div>
+            <p class="setup-status" role="status"></p><p class="setup-error" role="alert"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-controls" class="view" data-view-panel="controls" aria-labelledby="controls-heading">
+        <div class="workspace-heading"><p class="section-index">Controls</p><h2 id="controls-heading">Fault simulation</h2></div>
+        <div class="control-layout">
+          <section class="control-section" aria-labelledby="robot-control-heading">
+            <div class="section-heading"><div><p class="section-index">01</p><h3 id="robot-control-heading">Robot state</h3></div></div>
+            <form id="robot-control-form" class="control-form">
+              <label>Robot<select id="control-robot" required></select></label>
+              <label>State
+                <select id="control-robot-state" required>
+                  <option value="available">Available</option>
+                  <option value="busy">Busy</option>
+                  <option value="low_battery">Low battery</option>
+                  <option value="stuck">Stuck</option>
+                  <option value="offline">Offline</option>
+                </select>
+              </label>
+              <p class="wide-field">Low battery sets 10% once. Empty, unassigned delivery robots at the ground-floor dock then gain one battery point per eligible minute.</p>
+              <label class="wide-field">Reason<input id="control-robot-reason" type="text" placeholder="Required for stuck or offline"></label>
+              <div class="form-actions wide-field">
+                <button class="primary-command" type="submit">Apply robot state</button>
+                <button id="force-failure-button" class="danger-command" type="button">Force current job to fail</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="control-section" aria-labelledby="lift-control-heading">
+            <div class="section-heading"><div><p class="section-index">02</p><h3 id="lift-control-heading">Lift availability</h3></div></div>
+            <div id="lift-controls" class="lift-controls"></div>
+          </section>
+
+          <section class="control-section" aria-labelledby="time-control-heading">
+            <div class="section-heading"><div><p class="section-index">03</p><h3 id="time-control-heading">Simulation time</h3></div><span id="control-sim-time" class="section-meta">0 seconds</span></div>
+            <form id="time-control-form" class="time-form">
+              <div class="step-buttons" aria-label="Simulation time presets">
+                <button type="button" data-time-step="10">+10s</button>
+                <button type="button" data-time-step="30">+30s</button>
+                <button type="button" data-time-step="60">+1m</button>
+                <button type="button" data-time-step="300">+5m</button>
+              </div>
+              <label>Custom seconds<input id="custom-time" type="number" min="0.1" max="3600" step="0.1" value="15"></label>
+              <button class="primary-command" type="submit">Advance</button>
+            </form>
+          </section>
+          <section class="control-section" aria-labelledby="recovery-heading">
+            <div class="section-heading"><div><p class="section-index">04</p><h3 id="recovery-heading">Maintenance: lift recovery</h3></div></div>
+            <p>Record a completed staff extraction. The lift remains reserved until the robot, cargo and car have been checked.</p>
+            <form id="lift-recovery-form" class="control-form">
+              <label>Robot<select id="recovery-robot"><option value="delivery_1">Delivery 1</option><option value="delivery_2">Delivery 2</option><option value="logistics_1">Logistics</option></select></label>
+              <label>Recovery robot level (lift floor + 1)<input id="recovery-level" type="number" min="1" max="7" step="1" required></label>
+              <label>Recovered by<input id="recovery-by" required></label>
+              <label>Recovery note<input id="recovery-note" required></label>
+              <label class="wide-field"><input id="recovery-extracted" type="checkbox" required> Robot has been extracted and is outside the car</label>
+              <label class="wide-field"><input id="recovery-clear" type="checkbox" required> Car and threshold are clear</label>
+              <label class="wide-field"><input id="recovery-cargo" type="checkbox" required> Cargo has been removed and handed to staff</label>
+              <button class="primary-command" type="submit">Record verified recovery</button>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-audit" class="view" data-view-panel="audit" aria-labelledby="audit-heading">
+        <div class="workspace-heading"><p class="section-index">Records</p><h2 id="audit-heading">Audit log</h2></div>
+        <div class="audit-toolbar">
+          <label>Type
+            <select id="audit-kind-filter"><option value="all">All records</option><option value="agent_turn">Agent turns</option><option value="operation">Operator actions</option><option value="lift_queue">Lift queue</option><option value="cancellation_recovery">Cancellation recovery</option></select>
+          </label>
+          <label>Status
+            <select id="audit-status-filter"><option value="all">All statuses</option><option value="succeeded">Succeeded</option><option value="failed">Failed</option></select>
+          </label>
+          <label class="audit-search">Search<input id="audit-search" type="search" placeholder="Robot, lift, job, action"></label>
+        </div>
+        <div class="table-wrap audit-table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Target</th><th>Status</th><th>Detail</th></tr></thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="detail-dialog" class="detail-dialog">
+    <div class="dialog-heading"><div><span>Record detail</span><strong id="detail-title">Details</strong></div><button id="dialog-close" class="icon-command" type="button" aria-label="Close details">&#215;</button></div>
+    <pre id="detail-content"></pre>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
